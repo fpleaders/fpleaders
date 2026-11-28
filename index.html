@@ -100,6 +100,8 @@ th { background: #eef1f7; color: var(--navy); font-size: .85rem; }
 tr:last-child td { border-bottom: 0; }
 
 /* media */
+.grid-table input, .grid-table select { margin: 0; min-width: 120px; padding: .4rem .5rem; }
+.grid-table td { padding: .35rem .45rem; }
 .media-grid { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .media { margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fafbfd; }
 .media img, .media video, .media-ph { width: 100%; height: 130px; object-fit: cover; display: flex; align-items: center; justify-content: center; background: #e9edf5; }
@@ -414,6 +416,7 @@ function Layout({ children }) {
               <NavLink to="/admin/leaders">القادة</NavLink>
               <NavLink to="/admin/periods">الفترات</NavLink>
               <NavLink to="/admin/questions">الأسئلة</NavLink>
+              <NavLink to="/admin/table">الجدول</NavLink>
               <NavLink to="/admin/archive">الأرشيف</NavLink>
             </>
           ) : (
@@ -540,22 +543,26 @@ function ReportForm({ periodId, uid, adminView = false }) {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(null);
   const [confirm, setConfirm] = useState(false);
+  const [columns, setColumns] = useState([]);
+  const [tRows, setTRows] = useState([]);
 
   const load = async () => {
     try {
-      const [pS, qS, rS, uS] = await Promise.all([
+      const [pS, qS, cS, rS, uS] = await Promise.all([
         getDoc(doc(db, 'periods', periodId)),
         getDocs(collection(db, 'questions')),
+        getDocs(collection(db, 'tableColumns')),
         getDoc(doc(db, 'reports', rid)),
         adminView ? getDoc(doc(db, 'users', uid)) : Promise.resolve(null),
       ]);
       setPeriod(pS.exists() ? { id: pS.id, ...pS.data() } : null);
       setQuestions(qS.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order));
+      setColumns(cS.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order));
       setLeader(adminView ? (uS.exists() ? uS.data() : null) : profile);
       if (rS.exists()) {
         const r = rS.data();
         exists.current = true;
-        setReport(r); setChurches(String(r.churchesVisited ?? '')); setAnswers(r.answers || {});
+        setReport(r); setChurches(String(r.churchesVisited ?? '')); setAnswers(r.answers || {}); setTRows(r.tableRows || []);
         if (FREE_MODE) {
           const m = await getDocs(collection(db, 'reports', rid, 'media'));
           setMedia(m.docs.map((d) => ({ id: d.id, ...d.data() })));
@@ -574,12 +581,41 @@ function ReportForm({ periodId, uid, adminView = false }) {
     return list;
   }, [questions, report]);
 
+  // active columns + inactive/deleted ones that still hold data in this report
+  const tcols = useMemo(() => {
+    const rows = report?.tableRows || [];
+    const hasData = (id) => rows.some((r) => r[id] !== undefined && r[id] !== '');
+    const list = columns.filter((c) => c.active || hasData(c.id));
+    (report?.tableSnapshot || []).forEach((c) => { if (!list.find((x) => x.id === c.id)) list.push({ required: false, options: '', order: 999, ...c }); });
+    return list;
+  }, [columns, report]);
+
+  const setCell = (i, cid, v) => setTRows(tRows.map((r, k) => (k === i ? { ...r, [cid]: v } : r)));
+  const addRow = () => { if (tRows.length >= 300) return setMsg({ type: 'err', text: 'الحد الأقصى 300 صف.' }); setTRows([...tRows, {}]); };
+  const delRow = (i) => setTRows(tRows.filter((_, k) => k !== i));
+  const cellInput = (c, r, i) => {
+    const v = r[c.id] ?? '';
+    if (c.type === 'select') return (
+      <select value={v} onChange={(e) => setCell(i, c.id, e.target.value)}>
+        <option value="">—</option>
+        {String(c.options || '').split(',').filter(Boolean).map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>);
+    return <input type={c.type === 'number' ? 'number' : c.type === 'date' ? 'date' : 'text'} inputMode={c.type === 'number' ? 'decimal' : undefined}
+      value={v} maxLength="500" onChange={(e) => setCell(i, c.id, e.target.value)} />;
+  };
+
   const editable = !adminView && !!period && isPeriodOpen(period) && (!report || report.status === 'draft');
 
   async function persist(status, nextMedia = media) {
     const snapshot = {}; shown.forEach((q) => { snapshot[q.id] = q.text; });
     const cleaned = {}; shown.forEach((q) => { if (answers[q.id] !== undefined) cleaned[q.id] = String(answers[q.id]).slice(0, 5000); });
+    const colIds = tcols.map((c) => c.id);
+    const cleanRows = tRows
+      .map((r) => Object.fromEntries(colIds.filter((id) => String(r[id] ?? '').trim() !== '').map((id) => [id, String(r[id]).slice(0, 500)])))
+      .filter((r) => Object.keys(r).length > 0).slice(0, 300);
     const data = {
+      tableRows: cleanRows,
+      tableSnapshot: tcols.slice(0, 30).map((c) => ({ id: c.id, label: c.label, type: c.type, options: c.options || '' })),
       uid, leaderName: profile.name, periodId,
       churchesVisited: Math.max(0, Math.min(1000, parseInt(churches, 10) || 0)),
       answers: cleaned, questionSnapshot: snapshot, status,
@@ -604,7 +640,14 @@ function ReportForm({ periodId, uid, adminView = false }) {
   const validate = () => {
     if (churches === '' || isNaN(parseInt(churches, 10)) || parseInt(churches, 10) < 0) return 'أدخل عدد الكنائس التي تمت زيارتها (0 أو أكثر).';
     const missing = shown.find((q) => q.required && !String(answers[q.id] || '').trim());
-    return missing ? `السؤال مطلوب: ${missing.text}` : '';
+    if (missing) return `السؤال مطلوب: ${missing.text}`;
+    for (let i = 0; i < tRows.length; i++) {
+      const r = tRows[i];
+      if (!tcols.some((c) => String(r[c.id] ?? '').trim() !== '')) continue; // empty row is ignored
+      const bad = tcols.find((c) => c.required && String(r[c.id] ?? '').trim() === '');
+      if (bad) return `الجدول: الصف ${i + 1} ينقصه الحقل المطلوب «${bad.label}».`;
+    }
+    return '';
   };
   const askSubmit = () => {
     const v = validate();
@@ -701,6 +744,28 @@ function ReportForm({ periodId, uid, adminView = false }) {
         </div>
       ))}
 
+      {tcols.length > 0 && (
+        <div className="card">
+          <h3>الجدول ({tRows.length} صف)</h3>
+          <div className="table-wrap">
+            <table className="grid-table">
+              <thead><tr><th>#</th>{tcols.map((c) => <th key={c.id}>{c.label}{c.required && <span className="req"> *</span>}</th>)}{editable && <th></th>}</tr></thead>
+              <tbody>
+                {tRows.map((r, i) => (
+                  <tr key={i}>
+                    <td>{i + 1}</td>
+                    {tcols.map((c) => <td key={c.id}>{editable ? cellInput(c, r, i) : (r[c.id] ?? '')}</td>)}
+                    {editable && <td><button className="btn danger sm" onClick={() => delRow(i)}>حذف</button></td>}
+                  </tr>
+                ))}
+                {tRows.length === 0 && <tr><td colSpan={tcols.length + 2} className="muted center">لا توجد صفوف.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          {editable && <button className="btn navy" style={{ marginTop: '.6rem' }} onClick={addRow}>+ إضافة صف</button>}
+        </div>
+      )}
+
       <div className="card">
         <h3>الصور والفيديو ({media.length}/{MAX_MEDIA})</h3>
         {editable && FREE_MODE && <Alert type="info">وضع التخزين المجاني: الصور فقط، تُضغط تلقائيًا وتُحفظ بشكل خاص داخل قاعدة البيانات. رفع الفيديو يتطلب Firebase Storage (خطة Blaze المدفوعة).</Alert>}
@@ -796,6 +861,19 @@ function AdminDashboard() {
     setBusy(false);
   };
 
+  const exportTable = () => {
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const cols = []; const seen = new Set();
+    reports.forEach((r) => (r.tableSnapshot || []).forEach((c) => { if (!seen.has(c.id)) { seen.add(c.id); cols.push(c); } }));
+    if (cols.length === 0) return setMsg({ type: 'err', text: 'لا توجد بيانات جدول لهذه الفترة.' });
+    const lines = [['القائد', 'البريد', 'الحالة', ...cols.map((c) => c.label)].map(esc).join(',')];
+    rows.forEach((x) => (x.report?.tableRows || []).forEach((tr) =>
+      lines.push([x.leader.name, x.leader.email, STATUS[x.status], ...cols.map((c) => tr[c.id] ?? '')].map(esc).join(','))));
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `fp-table-${selectedId}.csv`; a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
   const exportCsv = () => {
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const lines = [['القائد', 'البريد', 'الحالة', 'الكنائس', 'المرفقات', 'تاريخ الإرسال'].map(esc).join(',')];
@@ -850,12 +928,12 @@ function AdminDashboard() {
             <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{k === 'all' ? 'الكل' : STATUS[k]}</button>
           ))}
         </div>
-        <button className="btn ghost sm" onClick={exportCsv}>تصدير CSV</button>
+        <div className="row gap"><button className="btn ghost sm" onClick={exportCsv}>تصدير الملخص CSV</button><button className="btn ghost sm" onClick={exportTable}>تصدير الجدول (Excel)</button></div>
       </div>
 
       <div className="table-wrap card">
         <table>
-          <thead><tr><th>القائد</th><th>الحالة</th><th>الكنائس</th><th>المرفقات</th><th>تاريخ الإرسال</th><th></th></tr></thead>
+          <thead><tr><th>القائد</th><th>الحالة</th><th>الكنائس</th><th>المرفقات</th><th>صفوف الجدول</th><th>تاريخ الإرسال</th><th></th></tr></thead>
           <tbody>
             {shown.map(({ leader, report, status }) => (
               <tr key={leader.id}>
@@ -863,11 +941,12 @@ function AdminDashboard() {
                 <td><Badge kind={status}>{STATUS[status]}</Badge></td>
                 <td>{report?.churchesVisited ?? '—'}</td>
                 <td>{report?.mediaCount ?? '—'}</td>
+                <td>{report ? (report.tableRows || []).length : '—'}</td>
                 <td>{report?.submittedAt ? fmtDate(report.submittedAt) : '—'}</td>
                 <td>{report && <Link className="btn navy sm" to={`/admin/report/${selectedId}/${leader.id}`}>عرض</Link>}</td>
               </tr>
             ))}
-            {shown.length === 0 && <tr><td colSpan="6" className="muted center">لا توجد نتائج.</td></tr>}
+            {shown.length === 0 && <tr><td colSpan="7" className="muted center">لا توجد نتائج.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -1191,6 +1270,90 @@ function LeaderReport({ periodId }) {
   return <ReportForm key={periodId} periodId={periodId} uid={profile.id} />;
 }
 
+
+const COL_TYPES = { text: 'نص', number: 'رقم', date: 'تاريخ', select: 'قائمة اختيارات' };
+function AdminTable() {
+  const [cols, setCols] = useState(null);
+  const [form, setForm] = useState({ label: '', type: 'text', options: '', required: false });
+  const [msg, setMsg] = useState(null);
+
+  const load = async () => {
+    const s = await getDocs(collection(db, 'tableColumns'));
+    setCols(s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order));
+  };
+  useEffect(() => { load().catch((e) => { setMsg({ type: 'err', text: authError(e) }); setCols([]); }); }, []);
+  const run = async (fn) => { try { await fn(); await load(); } catch (e) { setMsg({ type: 'err', text: authError(e) }); } };
+  const cleanOpts = (t) => t.split(/[,،]/).map((x) => x.trim()).filter(Boolean).join(',');
+
+  const add = (e) => {
+    e.preventDefault(); setMsg(null);
+    if (cols.length >= 30) return setMsg({ type: 'err', text: 'الحد الأقصى 30 عمودًا.' });
+    const options = form.type === 'select' ? cleanOpts(form.options) : '';
+    if (form.type === 'select' && !options) return setMsg({ type: 'err', text: 'اكتب خيارات القائمة مفصولة بفاصلة.' });
+    const order = cols.length ? Math.max(...cols.map((c) => c.order)) + 1 : 1;
+    run(async () => {
+      await addDoc(collection(db, 'tableColumns'), { label: form.label.trim(), type: form.type, options, required: form.required, active: true, order });
+      setForm({ label: '', type: 'text', options: '', required: false });
+    });
+  };
+  const move = (i, dir) => {
+    const a = cols[i], b = cols[i + dir]; if (!b) return;
+    run(async () => { const w = writeBatch(db); w.update(doc(db, 'tableColumns', a.id), { order: b.order }); w.update(doc(db, 'tableColumns', b.id), { order: a.order }); await w.commit(); });
+  };
+  const rename = (c) => { const t = window.prompt('اسم العمود', c.label); if (t && t.trim()) run(() => updateDoc(doc(db, 'tableColumns', c.id), { label: t.trim().slice(0, 100) })); };
+  const editOpts = (c) => { const t = window.prompt('الخيارات مفصولة بفاصلة', c.options); const o = t == null ? '' : cleanOpts(t); if (o) run(() => updateDoc(doc(db, 'tableColumns', c.id), { options: o })); };
+
+  if (!cols) return <Spinner />;
+  const preview = cols.filter((c) => c.active);
+  return (
+    <>
+      <h2>تصميم الجدول</h2>
+      <p className="muted">صمّمي أعمدة الجدول هنا، والقادة يضيفون صفوفهم داخل تقريرهم الشهري. تقدرين تصدّرين كل الصفوف من لوحة التحكم إلى Excel. الحد الأقصى 30 عمودًا و300 صف لكل تقرير.</p>
+      <Alert type={msg?.type}>{msg?.text}</Alert>
+
+      <form className="card" onSubmit={add}>
+        <h3>إضافة عمود</h3>
+        <div className="form-grid">
+          <label>اسم العمود<input required maxLength="100" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></label>
+          <label>النوع<select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
+            {Object.entries(COL_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          {form.type === 'select' && <label>الخيارات (افصلي بينها بفاصلة)<input value={form.options} placeholder="مثال: حاضر, غائب, معتذر" onChange={(e) => setForm({ ...form, options: e.target.value })} /></label>}
+        </div>
+        <label className="check"><input type="checkbox" checked={form.required} onChange={(e) => setForm({ ...form, required: e.target.checked })} /> إجباري</label>
+        <button className="btn gold">إضافة العمود</button>
+      </form>
+
+      {preview.length > 0 && (
+        <div className="card">
+          <h3>معاينة الجدول كما يراه القائد</h3>
+          <div className="table-wrap"><table className="grid-table">
+            <thead><tr><th>#</th>{preview.map((c) => <th key={c.id}>{c.label}{c.required && <span className="req"> *</span>}</th>)}</tr></thead>
+            <tbody><tr><td>1</td>{preview.map((c) => <td key={c.id} className="muted">{COL_TYPES[c.type]}</td>)}</tr></tbody>
+          </table></div>
+        </div>
+      )}
+
+      {cols.length === 0 && <div className="card muted">لا توجد أعمدة بعد. لن يظهر جدول للقادة حتى تضيفي عمودًا.</div>}
+      {cols.map((c, i) => (
+        <div className="card row between wrap gap" key={c.id}>
+          <div><b>{c.label}</b><br />
+            <Badge kind={c.active ? 'open' : 'closed'}>{c.active ? 'ظاهر' : 'مخفي'}</Badge>{' '}
+            <small className="muted">{COL_TYPES[c.type]}{c.required ? ' · إجباري' : ''}{c.type === 'select' ? ` · ${c.options}` : ''}</small></div>
+          <div className="row gap wrap">
+            <button className="btn ghost sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label="للأعلى">▲</button>
+            <button className="btn ghost sm" disabled={i === cols.length - 1} onClick={() => move(i, 1)} aria-label="للأسفل">▼</button>
+            <button className="btn ghost sm" onClick={() => rename(c)}>تعديل الاسم</button>
+            {c.type === 'select' && <button className="btn ghost sm" onClick={() => editOpts(c)}>تعديل الخيارات</button>}
+            <button className="btn ghost sm" onClick={() => run(() => updateDoc(doc(db, 'tableColumns', c.id), { required: !c.required }))}>{c.required ? 'جعله اختياريًا' : 'جعله إجباريًا'}</button>
+            <button className="btn ghost sm" onClick={() => run(() => updateDoc(doc(db, 'tableColumns', c.id), { active: !c.active }))}>{c.active ? 'إخفاء' : 'إظهار'}</button>
+            <button className="btn danger sm" onClick={() => window.confirm('حذف العمود؟ التقارير المحفوظة تحتفظ ببياناتها.') && run(() => deleteDoc(doc(db, 'tableColumns', c.id)))}>حذف</button>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
 function App() {
   const { path } = useRoute();
   let m;
@@ -1201,6 +1364,7 @@ function App() {
   if (path === '/admin/leaders') return <Guard role="admin"><AdminLeaders /></Guard>;
   if (path === '/admin/periods') return <Guard role="admin"><AdminPeriods /></Guard>;
   if (path === '/admin/questions') return <Guard role="admin"><AdminQuestions /></Guard>;
+  if (path === '/admin/table') return <Guard role="admin"><AdminTable /></Guard>;
   if (path === '/admin/archive') return <Guard role="admin"><Archive /></Guard>;
   if ((m = matchRoute('/admin/report/:periodId/:uid', path)))
     return <Guard role="admin"><ReportForm key={m.periodId + m.uid} periodId={m.periodId} uid={m.uid} adminView /></Guard>;
