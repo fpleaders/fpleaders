@@ -1,0 +1,1225 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#041a45" />
+<title>FP LEADERS HUB</title>
+<link rel="icon" type="image/png" href="favicon.png" />
+<link rel="apple-touch-icon" href="logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --navy: #041a45; --navy-2: #123470; --gold: #c9a227; --gold-d: #a8861a; --gold-l: #f3e6b3;
+  --bg: #f3f5f9; --card: #fff; --text: #14203a; --muted: #66738c; --line: #e1e6ef;
+  --ok: #1d8a57; --bad: #b83a2e; --warn: #9a6b00;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; direction: rtl; }
+h1, h2, h3 { margin: .2em 0 .5em; color: var(--navy); line-height: 1.3; }
+h2 { font-size: 1.45rem; } h3 { font-size: 1.1rem; }
+a { color: var(--navy-2); }
+.muted { color: var(--muted); } .center { text-align: center; } .center-pad { padding: 4rem 1rem; text-align: center; }
+.err-text { color: var(--bad); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* header */
+.topbar { background: var(--navy); color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; padding: .6rem 1rem; border-bottom: 3px solid var(--gold); position: sticky; top: 0; z-index: 20; }
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 800; letter-spacing: .04em; color: var(--gold); font-size: 1.05rem; }
+.nav { display: flex; gap: .25rem; flex: 1 1 100%; order: 3; overflow-x: auto; }
+.nav a { color: #cdd7ea; text-decoration: none; padding: .35rem .8rem; border-radius: 6px; white-space: nowrap; font-weight: 600; }
+.nav a.active { background: var(--gold); color: var(--navy); }
+.who { margin-inline-start: auto; display: flex; align-items: center; gap: .6rem; font-size: .9rem; }
+.container { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+.foot { text-align: center; color: var(--muted); font-size: .8rem; padding: 1.5rem 1rem 3rem; }
+@media (min-width: 820px) { .nav { flex: 0 1 auto; order: 0; } .container { padding: 1.5rem; } }
+
+/* surfaces */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; margin: 0 0 .9rem; }
+.grid { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.grid .card { margin: 0; }
+.row { display: flex; align-items: center; } .row.between { justify-content: space-between; } .row.end { justify-content: flex-end; }
+.wrap { flex-wrap: wrap; } .gap { gap: .6rem; }
+.form-grid { display: grid; gap: .8rem; grid-template-columns: 1fr; margin-bottom: .8rem; }
+@media (min-width: 640px) { .form-grid { grid-template-columns: 1fr 1fr; } }
+
+/* forms */
+label { display: block; font-weight: 600; margin-bottom: .6rem; }
+label.check { display: flex; align-items: center; gap: .4rem; }
+input, select, textarea { width: 100%; margin-top: .3rem; padding: .65rem .75rem; border: 1px solid #c7cfde; border-radius: 8px; font: inherit; background: #fff; color: var(--text); }
+input[type=checkbox] { width: auto; margin: 0; }
+input:disabled, textarea:disabled { background: #f0f2f7; color: #3b4660; }
+textarea { resize: vertical; }
+.req { color: var(--bad); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border: 0; border-radius: 8px; padding: .65rem 1.1rem; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; min-height: 44px; }
+.btn.sm { padding: .3rem .7rem; min-height: 34px; font-size: .85rem; }
+.btn.block { width: 100%; }
+.btn.gold { background: var(--gold); color: var(--navy); } .btn.gold:hover { background: var(--gold-d); color: #fff; }
+.btn.navy { background: var(--navy); color: #fff; } .btn.navy:hover { background: var(--navy-2); }
+.btn.ghost { background: transparent; color: var(--navy); border: 1px solid #b9c3d8; }
+.topbar .btn.ghost { color: #fff; border-color: #5c7099; }
+.btn.danger { background: #fff; color: var(--bad); border: 1px solid #e3b4ae; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.link { background: none; border: 0; color: var(--navy-2); text-decoration: underline; cursor: pointer; font: inherit; margin-top: .6rem; display: block; width: 100%; }
+.upload { margin-top: .8rem; cursor: pointer; }
+.sticky-actions { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--bg) 30%); padding: 1rem 0 .6rem; }
+
+/* status */
+.badge { display: inline-block; padding: .05rem .65rem; border-radius: 99px; font-size: .8rem; font-weight: 700; border: 1px solid; }
+.badge.open, .badge.submitted { color: var(--ok); background: #e5f5ec; border-color: #b7e0c8; }
+.badge.draft, .badge.scheduled { color: var(--warn); background: #fff6dc; border-color: #ecd596; }
+.badge.missing, .badge.expired { color: var(--bad); background: #fdebe8; border-color: #f0c1bb; }
+.badge.closed { color: #4a5670; background: #eceff5; border-color: #cfd6e4; }
+.alert { padding: .65rem .9rem; border-radius: 8px; margin: .6rem 0; border: 1px solid; font-size: .95rem; }
+.alert.err { background: #fdebe8; border-color: #f0c1bb; color: #8a2a20; }
+.alert.ok { background: #e5f5ec; border-color: #b7e0c8; color: #15663f; }
+.alert.warn { background: #fff6dc; border-color: #ecd596; color: #7a5600; }
+.alert.info { background: #eaf0fb; border-color: #c4d3ef; color: #1c3a70; }
+
+/* stats */
+.stats { display: grid; gap: .6rem; grid-template-columns: repeat(2, 1fr); margin: .9rem 0; }
+@media (min-width: 720px) { .stats { grid-template-columns: repeat(6, 1fr); } }
+.stat { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--navy); border-radius: 8px; padding: .7rem; text-align: center; }
+.stat b { display: block; font-size: 1.9rem; color: var(--navy); line-height: 1.1; }
+.stat span { font-size: .78rem; color: var(--muted); }
+.stat.ok { border-top-color: var(--ok); } .stat.bad { border-top-color: var(--bad); } .stat.gold { border-top-color: var(--gold); background: var(--gold-l); }
+.chips { display: flex; gap: .4rem; flex-wrap: wrap; }
+.chip { border: 1px solid #b9c3d8; background: #fff; border-radius: 99px; padding: .25rem .9rem; font: inherit; cursor: pointer; }
+.chip.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+/* table */
+.table-wrap { overflow-x: auto; padding: 0; }
+table { width: 100%; border-collapse: collapse; min-width: 560px; }
+th, td { padding: .65rem .8rem; text-align: right; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { background: #eef1f7; color: var(--navy); font-size: .85rem; }
+tr:last-child td { border-bottom: 0; }
+
+/* media */
+.media-grid { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.media { margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fafbfd; }
+.media img, .media video, .media-ph { width: 100%; height: 130px; object-fit: cover; display: flex; align-items: center; justify-content: center; background: #e9edf5; }
+.media figcaption { padding: .4rem .5rem; display: flex; flex-direction: column; gap: .2rem; font-size: .8rem; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* login */
+.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 1rem; background: linear-gradient(160deg, var(--navy) 0 42%, var(--bg) 42%); }
+.login { width: 100%; max-width: 400px; border-top: 4px solid var(--gold); box-shadow: 0 10px 30px rgba(4, 26, 69, .18); }
+.login-wrap .card { max-width: 420px; }
+
+/* misc */
+.spinner { width: 34px; height: 34px; margin: 0 auto 8px; border: 4px solid var(--line); border-top-color: var(--gold); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+.modal-back { position: fixed; inset: 0; background: rgba(4, 26, 69, .55); display: grid; place-items: center; padding: 1rem; z-index: 50; }
+.modal { background: #fff; border-radius: 12px; padding: 1.2rem; width: 100%; max-width: 420px; border-top: 4px solid var(--gold); }
+code { background: #f0f2f7; padding: .1rem .4rem; border-radius: 4px; user-select: all; }
+
+/* logo */
+.logo-mark { display: block; width: auto; border-radius: 8px; border: 1px solid rgba(201, 162, 39, .55); }
+.logo-full { display: block; margin: 0 auto .4rem; width: min(220px, 62vw); height: auto; border-radius: 14px; box-shadow: 0 6px 18px rgba(4, 26, 69, .35); }
+.sr-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.login-wrap .login { margin-top: -1rem; }
+
+.boot { padding: 4rem 1rem; text-align: center; color: #66738c; font-family: Cairo, sans-serif; }
+</style>
+
+<!-- =====================================================================
+     ضع إعدادات Firebase هنا (من Project settings > Your apps > Web app)
+     ===================================================================== -->
+<script>
+  window.firebaseConfig = {
+    apiKey: "AIzaSyB_f9z5keRTGGqs3JnJ7VCAJV-LOxOoDlw",
+    authDomain: "fpleaders-5b3f7.firebaseapp.com",
+    projectId: "fpleaders-5b3f7",
+    storageBucket: "fpleaders-5b3f7.firebasestorage.app",
+    messagingSenderId: "201006218050",
+    appId: "1:201006218050:web:df23fcbaf20c4c89ad66db"
+  };
+</script>
+<!-- ===================================================================== -->
+
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client?external=react",
+    "firebase/app": "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js",
+    "firebase/auth": "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js",
+    "firebase/firestore": "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"
+  }
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js"></script>
+<script>
+  window.addEventListener('error', function (e) {
+    var r = document.getElementById('root');
+    if (r && r.querySelector('.boot')) r.innerHTML = '<div class="boot">تعذر تحميل التطبيق. تأكد من الاتصال بالإنترنت ثم أعد تحميل الصفحة.<br><small dir="ltr">' + (e.message || '') + '</small></div>';
+  });
+</script>
+</head>
+<body>
+<div id="root"><div class="boot">جارٍ تحميل FP LEADERS HUB…</div></div>
+
+<script type="text/babel" data-type="module" data-presets="react">
+const firebaseConfig = window.firebaseConfig;
+import React, { useState, useEffect, useMemo, useRef, createContext, useContext } from 'react';
+import { createRoot } from 'react-dom/client';
+import { initializeApp, getApps } from 'firebase/app';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, createUserWithEmailAndPassword } from 'firebase/auth';
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, deleteField, query, where, serverTimestamp, writeBatch } from 'firebase/firestore';
+
+const CONFIGURED = !String(firebaseConfig.apiKey).startsWith("PASTE");
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+auth.languageCode = 'ar';
+const db = getFirestore(app);
+// A second app instance lets an admin create a leader's login without being signed out.
+function getSecondaryAuth() {
+  const existing = getApps().find((a) => a.name === 'secondary');
+  const sa = getAuth(existing || initializeApp(firebaseConfig, 'secondary'));
+  sa.languageCode = 'ar';
+  return sa;
+}
+const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+const makePeriodId = (year, month) => `${year}-${String(month).padStart(2, '0')}`;
+
+function periodLabel(p) {
+  if (!p) return '';
+  const [y, m] = (p.id || '').split('-').map(Number);
+  return `${MONTHS[(m || 1) - 1]} ${y}`;
+}
+
+const toDate = (ts) => (ts && ts.toDate ? ts.toDate() : ts ? new Date(ts) : null);
+
+function fmtDate(ts, withTime = true) {
+  const d = toDate(ts);
+  if (!d || isNaN(d)) return '—';
+  return d.toLocaleString('ar-EG', withTime
+    ? { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }
+    : { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+// key: open | closed | expired | scheduled
+function periodState(p, now = new Date()) {
+  const o = toDate(p.opensAt), c = toDate(p.closesAt);
+  if (p.status === 'closed') return { key: 'closed', label: 'مغلقة' };
+  if (o && now < o) return { key: 'scheduled', label: 'لم تُفتح بعد' };
+  if (c && now > c) return { key: 'expired', label: 'انتهى الموعد' };
+  return { key: 'open', label: 'مفتوحة' };
+}
+const isPeriodOpen = (p) => !!p && periodState(p).key === 'open';
+
+function toInputValue(date) {
+  const d = new Date(date);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+
+const fmtSize = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+function randomPassword() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const a = new Uint32Array(14);
+  crypto.getRandomValues(a);
+  return [...a].map((x) => chars[x % chars.length]).join('') + '#7';
+}
+
+// Compress a photo to a JPEG data URL small enough for a Firestore document (< ~380k chars).
+async function compressImage(file, maxDim = 1280, maxChars = 380000) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); }
+  catch { throw new Error('تعذر قراءة الصورة. استخدم صيغة JPG أو PNG.'); }
+  let scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
+  let quality = 0.8;
+  for (let i = 0; i < 10; i++) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bmp.width * scale));
+    c.height = Math.max(1, Math.round(bmp.height * scale));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', quality);
+    if (url.length <= maxChars) return url;
+    quality = Math.max(0.5, quality - 0.1);
+    if (quality === 0.5) scale *= 0.8;
+  }
+  throw new Error('تعذر تصغير الصورة إلى الحجم المسموح. جرّب صورة أصغر.');
+}
+
+function authError(e) {
+  const code = e?.code || '';
+  const map = {
+    'auth/invalid-credential': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+    'auth/invalid-email': 'صيغة البريد الإلكتروني غير صحيحة.',
+    'auth/user-disabled': 'هذا الحساب موقوف.',
+    'auth/too-many-requests': 'محاولات كثيرة. حاول لاحقًا.',
+    'auth/email-already-in-use': 'هذا البريد مسجّل بالفعل.',
+    'auth/weak-password': 'كلمة المرور ضعيفة (6 أحرف على الأقل).',
+    'auth/network-request-failed': 'تعذر الاتصال بالشبكة.',
+    'permission-denied': 'ليست لديك صلاحية لهذا الإجراء (تم رفضه من قواعد الأمان).',
+  };
+  return map[code] || e?.message || 'حدث خطأ غير متوقع.';
+}
+
+// Free storage mode: photos only, compressed and kept privately inside Firestore.
+const STORAGE_MODE = 'firestore';
+const MAX_MEDIA = 12;
+const FREE_MODE = true;
+const storageReady = true;
+
+async function uploadMedia({ file, uid, rid }) {
+  if (file.type.startsWith('video/')) throw new Error('رفع الفيديو غير متاح في هذه النسخة المجانية.');
+  if (!file.type.startsWith('image/')) throw new Error('نوع الملف غير مدعوم. المسموح: صور فقط.');
+  const dataUrl = await compressImage(file);
+  const d = await addDoc(collection(db, 'reports', rid, 'media'), {
+    name: file.name.slice(0, 120), kind: 'image', size: dataUrl.length, dataUrl, uid, createdAt: serverTimestamp(),
+  });
+  return { id: d.id, name: file.name, kind: 'image', size: dataUrl.length, dataUrl };
+}
+const deleteMedia = (item, rid) => deleteDoc(doc(db, 'reports', rid, 'media', item.id));
+
+const closePeriod = (id) =>
+  updateDoc(doc(db, 'periods', id), { status: 'closed', closedAt: serverTimestamp() });
+
+const reopenPeriod = (id, opensAt, closesAt) =>
+  updateDoc(doc(db, 'periods', id), {
+    status: 'open', opensAt, closesAt, reopenedAt: serverTimestamp(), closedAt: deleteField(),
+  });
+
+// ---- tiny hash router (no libraries) ----
+const getRoute = () => {
+  const raw = location.hash.slice(1) || '/';
+  const i = raw.indexOf('?');
+  let path = i < 0 ? raw : raw.slice(0, i);
+  if (path.length > 1) path = path.replace(/\/$/, '');
+  return { path, search: i < 0 ? '' : raw.slice(i + 1) };
+};
+function useRoute() {
+  const [r, setR] = useState(getRoute());
+  useEffect(() => {
+    const f = () => setR(getRoute());
+    window.addEventListener('hashchange', f);
+    return () => window.removeEventListener('hashchange', f);
+  }, []);
+  return r;
+}
+const navigate = (to) => { location.hash = to; };
+const useNavigate = () => navigate;
+function Link({ to, className, children }) { return <a href={'#' + to} className={className}>{children}</a>; }
+function NavLink({ to, end, children }) {
+  const { path } = useRoute();
+  const active = end ? path === to : path === to || path.startsWith(to + '/');
+  return <a href={'#' + to} className={active ? 'active' : ''}>{children}</a>;
+}
+function Navigate({ to }) {
+  useEffect(() => { if (location.hash.slice(1) !== to) location.replace('#' + to); }, [to]);
+  return null;
+}
+function useSearchParams() {
+  const { path, search } = useRoute();
+  return [new URLSearchParams(search), (o) => navigate(path + '?' + new URLSearchParams(o).toString())];
+}
+function matchRoute(pattern, path) {
+  const a = pattern.split('/'), b = path.split('/');
+  if (a.length !== b.length) return null;
+  const params = {};
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].startsWith(':')) params[a[i].slice(1)] = decodeURIComponent(b[i]);
+    else if (a[i] !== b[i]) return null;
+  }
+  return params;
+}
+
+const Ctx = createContext(null);
+const useAuth = () => useContext(Ctx);
+
+function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [blocked, setBlocked] = useState(''); // '' | 'not-provisioned' | 'inactive'
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => onAuthStateChanged(auth, async (u) => {
+    setUser(u); setProfile(null); setBlocked('');
+    if (!u) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const s = await getDoc(doc(db, 'users', u.uid));
+      if (!s.exists()) setBlocked('not-provisioned');
+      else if (!s.data().active) setBlocked('inactive');
+      else setProfile({ id: s.id, ...s.data() });
+    } catch { setBlocked('not-provisioned'); }
+    setLoading(false);
+  }), []);
+
+  const value = {
+    user, profile, blocked, loading,
+    login: (email, pw) => signInWithEmailAndPassword(auth, email.trim(), pw),
+    logout: () => signOut(auth),
+    resetPassword: (email) => sendPasswordResetEmail(auth, email.trim()),
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+// size = height in px. full=true shows the complete logo (with "LEADERS HUB / MONTHLY REPORTS" text).
+function Logo({ size = 44, full = false }) {
+  return full
+    ? <img className="logo-full" src="logo.png" alt="FP Leaders Hub — Monthly Reports" width={size} height={size} />
+    : <img className="logo-mark" src="logo-mark.png" alt="FP" height={size} style={{ height: size }} />;
+}
+const Spinner = ({ label = 'جارٍ التحميل…' }) => <div className="center-pad"><div className="spinner" /><p className="muted">{label}</p></div>;
+const Alert = ({ type = 'info', children }) => children ? <div className={`alert ${type}`} role="alert">{children}</div> : null;
+const Badge = ({ kind, children }) => <span className={`badge ${kind}`}>{children}</span>;
+
+function Modal({ title, children, onClose, actions }) {
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <h3>{title}</h3>
+        <div>{children}</div>
+        <div className="row end gap">{actions}</div>
+      </div>
+    </div>
+  );
+}
+
+function MediaCard({ item, onDelete }) {
+  return (
+    <figure className="media">
+      <img src={item.dataUrl} alt={item.name} />
+      <figcaption>
+        <span className="ellipsis" dir="ltr">{item.name}</span>
+        <small>صورة · {fmtSize(item.size || 0)}</small>
+        {onDelete && <button className="btn danger sm" onClick={() => onDelete(item)}>حذف</button>}
+      </figcaption>
+    </figure>
+  );
+}
+
+function Layout({ children }) {
+  const { profile, logout } = useAuth();
+  const admin = profile?.role === 'admin';
+  return (
+    <>
+      <header className="topbar">
+        <div className="brand"><Logo /><span>FP LEADERS HUB</span></div>
+        <nav className="nav">
+          {admin ? (
+            <>
+              <NavLink to="/admin" end>لوحة التحكم</NavLink>
+              <NavLink to="/admin/leaders">القادة</NavLink>
+              <NavLink to="/admin/periods">الفترات</NavLink>
+              <NavLink to="/admin/questions">الأسئلة</NavLink>
+              <NavLink to="/admin/archive">الأرشيف</NavLink>
+            </>
+          ) : (
+            <NavLink to="/" end>تقاريري</NavLink>
+          )}
+        </nav>
+        <div className="who">
+          <span>{profile?.name}</span>
+          <button className="btn ghost sm" onClick={logout}>خروج</button>
+        </div>
+      </header>
+      <main className="container">{children}</main>
+      <footer className="foot">
+        وضع التخزين: {FREE_MODE ? 'مجاني (صور فقط)' : 'Firebase Storage (خطة Blaze)'}
+      </footer>
+    </>
+  );
+}
+
+function Login() {
+  const { user, profile, login, resetPassword } = useAuth();
+  const [email, setEmail] = useState('');
+  const [pw, setPw] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+
+  if (user && profile) return <Navigate to={profile.role === 'admin' ? '/admin' : '/'} replace />;
+
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setMsg(null);
+    try { await login(email, pw); } catch (err) { setMsg({ type: 'err', text: authError(err) }); }
+    setBusy(false);
+  };
+  const forgot = async () => {
+    if (!email) return setMsg({ type: 'err', text: 'اكتب بريدك الإلكتروني أولًا.' });
+    try { await resetPassword(email); setMsg({ type: 'ok', text: 'تم إرسال رابط تعيين كلمة المرور إلى بريدك.' }); }
+    catch (err) { setMsg({ type: 'err', text: authError(err) }); }
+  };
+
+  return (
+    <div className="login-wrap">
+      <form className="card login" onSubmit={submit}>
+        <div className="center"><Logo full size={220} /></div>
+        <h1 className="center sr-title">FP LEADERS HUB</h1>
+        <p className="muted center">منصة التقارير الشهرية للقادة</p>
+        <label>البريد الإلكتروني
+          <input type="email" dir="ltr" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <label>كلمة المرور
+          <input type="password" dir="ltr" autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} />
+        </label>
+        <Alert type={msg?.type}>{msg?.text}</Alert>
+        <button className="btn gold block" disabled={busy}>{busy ? 'جارٍ الدخول…' : 'تسجيل الدخول'}</button>
+        <button type="button" className="link" onClick={forgot}>نسيت كلمة المرور؟</button>
+      </form>
+    </div>
+  );
+}
+
+
+function LeaderHome() {
+  const { profile } = useAuth();
+  const [periods, setPeriods] = useState(null);
+  const [reports, setReports] = useState({});
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [p, r] = await Promise.all([
+          getDocs(collection(db, 'periods')),
+          getDocs(query(collection(db, 'reports'), where('uid', '==', profile.id))),
+        ]);
+        setPeriods(p.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.id.localeCompare(a.id)));
+        setReports(Object.fromEntries(r.docs.map((d) => [d.data().periodId, d.data()])));
+      } catch (e) { setErr('تعذر تحميل البيانات.'); setPeriods([]); }
+    })();
+  }, [profile.id]);
+
+  if (!periods) return <Spinner />;
+  return (
+    <>
+      <h2>أهلًا {profile.name}</h2>
+      <Alert type="err">{err}</Alert>
+      {periods.length === 0 && <div className="card muted">لا توجد فترات تقارير بعد. سيفتح المسؤول فترة جديدة.</div>}
+      <div className="grid">
+        {periods.map((p) => {
+          const st = periodState(p), r = reports[p.id];
+          const canEdit = st.key === 'open' && (!r || r.status === 'draft');
+          return (
+            <div key={p.id} className="card">
+              <div className="row between"><h3>{periodLabel(p)}</h3><Badge kind={st.key}>{st.label}</Badge></div>
+              <p className="muted">آخر موعد: {fmtDate(p.closesAt)}</p>
+              <p>حالة تقريرك: {r ? (r.status === 'submitted' ? <Badge kind="submitted">تم الإرسال</Badge> : <Badge kind="draft">مسودة</Badge>) : <Badge kind="missing">لم يبدأ</Badge>}</p>
+              {(canEdit || r) && (
+                <Link className={`btn ${canEdit ? 'gold' : 'navy'} block`} to={`/report/${p.id}`}>
+                  {canEdit ? (r ? 'متابعة التقرير' : 'ابدأ التقرير') : 'عرض التقرير'}
+                </Link>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+
+function ReportForm({ periodId, uid, adminView = false }) {
+  const { profile } = useAuth();
+  const nav = useNavigate();
+  const rid = `${periodId}_${uid}`;
+  const exists = useRef(false);
+
+  const [loading, setLoading] = useState(true);
+  const [period, setPeriod] = useState(null);
+  const [questions, setQuestions] = useState([]);
+  const [report, setReport] = useState(null);
+  const [leader, setLeader] = useState(null);
+  const [churches, setChurches] = useState('');
+  const [answers, setAnswers] = useState({});
+  const [media, setMedia] = useState([]);
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(null);
+  const [confirm, setConfirm] = useState(false);
+
+  const load = async () => {
+    try {
+      const [pS, qS, rS, uS] = await Promise.all([
+        getDoc(doc(db, 'periods', periodId)),
+        getDocs(collection(db, 'questions')),
+        getDoc(doc(db, 'reports', rid)),
+        adminView ? getDoc(doc(db, 'users', uid)) : Promise.resolve(null),
+      ]);
+      setPeriod(pS.exists() ? { id: pS.id, ...pS.data() } : null);
+      setQuestions(qS.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order));
+      setLeader(adminView ? (uS.exists() ? uS.data() : null) : profile);
+      if (rS.exists()) {
+        const r = rS.data();
+        exists.current = true;
+        setReport(r); setChurches(String(r.churchesVisited ?? '')); setAnswers(r.answers || {});
+        if (FREE_MODE) {
+          const m = await getDocs(collection(db, 'reports', rid, 'media'));
+          setMedia(m.docs.map((d) => ({ id: d.id, ...d.data() })));
+        } else setMedia(r.media || []);
+      } else { exists.current = false; setReport(null); }
+    } catch (e) { setMsg({ type: 'err', text: authError(e) }); }
+    setLoading(false);
+  };
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [rid]);
+
+  // active questions + inactive ones that already hold answers in this report
+  const shown = useMemo(() => {
+    const snap = report?.questionSnapshot || {};
+    const list = questions.filter((q) => q.active || (report?.answers && report.answers[q.id] !== undefined));
+    Object.keys(snap).forEach((id) => { if (!list.find((q) => q.id === id)) list.push({ id, text: snap[id], type: 'textarea', required: false, order: 999 }); });
+    return list;
+  }, [questions, report]);
+
+  const editable = !adminView && !!period && isPeriodOpen(period) && (!report || report.status === 'draft');
+
+  async function persist(status, nextMedia = media) {
+    const snapshot = {}; shown.forEach((q) => { snapshot[q.id] = q.text; });
+    const cleaned = {}; shown.forEach((q) => { if (answers[q.id] !== undefined) cleaned[q.id] = String(answers[q.id]).slice(0, 5000); });
+    const data = {
+      uid, leaderName: profile.name, periodId,
+      churchesVisited: Math.max(0, Math.min(1000, parseInt(churches, 10) || 0)),
+      answers: cleaned, questionSnapshot: snapshot, status,
+      media: STORAGE_MODE === 'firebase' ? nextMedia.map(({ path, name, kind, size }) => ({ path, name, kind, size })) : [],
+      mediaCount: nextMedia.length, updatedAt: serverTimestamp(),
+    };
+    if (!exists.current) data.createdAt = serverTimestamp();
+    if (status === 'submitted') data.submittedAt = serverTimestamp();
+    await setDoc(doc(db, 'reports', rid), data, { merge: true });
+    exists.current = true;
+    const s = await getDoc(doc(db, 'reports', rid));
+    setReport(s.data());
+  }
+
+  const saveDraft = async () => {
+    setBusy(true); setMsg(null);
+    try { await persist('draft'); setMsg({ type: 'ok', text: 'تم حفظ المسودة.' }); }
+    catch (e) { setMsg({ type: 'err', text: authError(e) }); }
+    setBusy(false);
+  };
+
+  const validate = () => {
+    if (churches === '' || isNaN(parseInt(churches, 10)) || parseInt(churches, 10) < 0) return 'أدخل عدد الكنائس التي تمت زيارتها (0 أو أكثر).';
+    const missing = shown.find((q) => q.required && !String(answers[q.id] || '').trim());
+    return missing ? `السؤال مطلوب: ${missing.text}` : '';
+  };
+  const askSubmit = () => {
+    const v = validate();
+    if (v) return setMsg({ type: 'err', text: v });
+    setMsg(null); setConfirm(true);
+  };
+  const finalSubmit = async () => {
+    setConfirm(false); setBusy(true);
+    try { await persist('submitted'); setMsg({ type: 'ok', text: 'تم إرسال التقرير نهائيًا. شكرًا لك.' }); }
+    catch (e) { setMsg({ type: 'err', text: authError(e) }); }
+    setBusy(false);
+  };
+
+  const onFiles = async (e) => {
+    const files = [...e.target.files]; e.target.value = '';
+    if (!files.length) return;
+    setBusy(true); setMsg(null);
+    let next = [...media];
+    try {
+      if (!exists.current) await persist('draft', next); // report must exist before attaching media
+      for (const f of files) {
+        if (next.length >= MAX_MEDIA) { setMsg({ type: 'err', text: `الحد الأقصى ${MAX_MEDIA} ملفًا لكل تقرير.` }); break; }
+        const item = await uploadMedia({ file: f, periodId, uid, rid, onProgress: setProgress });
+        next = [...next, item]; setMedia(next);
+      }
+      await persist('draft', next);
+      setMsg((m) => m || { type: 'ok', text: 'تم رفع الملفات وحفظ المسودة.' });
+    } catch (err) {
+      setMsg({ type: 'err', text: authError(err) });
+      try { await persist('draft', next); } catch { /* ignore */ }
+    }
+    setBusy(false); setProgress(null);
+  };
+
+  const removeMedia = async (item) => {
+    if (!window.confirm('حذف هذا الملف؟')) return;
+    setBusy(true);
+    try {
+      await deleteMedia(item, rid);
+      const next = media.filter((m) => m !== item);
+      setMedia(next); await persist('draft', next);
+    } catch (e) { setMsg({ type: 'err', text: authError(e) }); }
+    setBusy(false);
+  };
+
+  const returnToDraft = async () => {
+    if (!window.confirm('إعادة التقرير إلى مسودة ليتمكن القائد من تعديله (إن كانت الفترة مفتوحة)؟')) return;
+    try {
+      await updateDoc(doc(db, 'reports', rid), { status: 'draft', returnedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      await load(); setMsg({ type: 'ok', text: 'أُعيد التقرير إلى مسودة.' });
+    } catch (e) { setMsg({ type: 'err', text: authError(e) }); }
+  };
+
+  if (loading) return <Spinner />;
+  if (!period) return <div className="card">هذه الفترة غير موجودة. <Link to={adminView ? '/admin' : '/'}>رجوع</Link></div>;
+  if (!adminView && !report && !editable) return <div className="card">التقديم لهذه الفترة مغلق ولا يوجد تقرير محفوظ. <Link to="/">رجوع</Link></div>;
+  if (adminView && !report) return <div className="card">لم يبدأ هذا القائد تقريره بعد. <Link to="/admin">رجوع</Link></div>;
+
+  const st = periodState(period);
+  return (
+    <>
+      <div className="row between wrap">
+        <div>
+          <h2>{adminView ? `تقرير ${leader?.name || report?.leaderName || ''}` : 'تقريري الشهري'} — {periodLabel(period)}</h2>
+          <p className="muted">
+            الفترة: <Badge kind={st.key}>{st.label}</Badge> · آخر موعد: {fmtDate(period.closesAt)} ·
+            التقرير: {report?.status === 'submitted' ? <Badge kind="submitted">تم الإرسال</Badge> : <Badge kind="draft">مسودة</Badge>}
+            {report?.submittedAt && <> · أُرسل {fmtDate(report.submittedAt)}</>}
+          </p>
+        </div>
+        <Link className="btn ghost" to={adminView ? `/admin?period=${periodId}` : '/'}>رجوع</Link>
+      </div>
+
+      {!adminView && !editable && report && (
+        <Alert type="info">{report.status === 'submitted' ? 'تم إرسال هذا التقرير نهائيًا ولا يمكن تعديله.' : 'التقديم مغلق، لا يمكن التعديل.'}</Alert>
+      )}
+      <Alert type={msg?.type}>{msg?.text}</Alert>
+
+      <div className="card">
+        <label>عدد الكنائس التي تمت زيارتها
+          <input type="number" inputMode="numeric" min="0" max="1000" value={churches} disabled={!editable}
+            onChange={(e) => setChurches(e.target.value)} />
+        </label>
+      </div>
+
+      {shown.length === 0 && <div className="card muted">لم يضف المسؤول أسئلة بعد.</div>}
+      {shown.map((q) => (
+        <div className="card" key={q.id}>
+          <label>{q.text}{q.required && <span className="req"> *</span>}
+            {q.type === 'text'
+              ? <input value={answers[q.id] || ''} disabled={!editable} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} />
+              : <textarea rows="4" value={answers[q.id] || ''} disabled={!editable} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} />}
+          </label>
+        </div>
+      ))}
+
+      <div className="card">
+        <h3>الصور والفيديو ({media.length}/{MAX_MEDIA})</h3>
+        {editable && FREE_MODE && <Alert type="info">وضع التخزين المجاني: الصور فقط، تُضغط تلقائيًا وتُحفظ بشكل خاص داخل قاعدة البيانات. رفع الفيديو يتطلب Firebase Storage (خطة Blaze المدفوعة).</Alert>}
+        {editable && !FREE_MODE && <Alert type="warn">وضع Firebase Storage: يتطلب حساب فوترة (Blaze). الحد: صورة 10MB، فيديو 100MB.</Alert>}
+        {editable && !storageReady && <Alert type="err">رفع الملفات معطّل حتى يؤكد المسؤول الخطة المدفوعة (VITE_STORAGE_PAID_ACK=yes).</Alert>}
+        <div className="media-grid">
+          {media.map((m) => <MediaCard key={m.id || m.path} item={m} onDelete={editable ? removeMedia : null} />)}
+          {media.length === 0 && <p className="muted">لا توجد مرفقات.</p>}
+        </div>
+        {editable && storageReady && (
+          <label className="btn navy upload">
+            {busy && progress != null ? `جارٍ الرفع ${progress}%` : '+ إضافة صور' + (FREE_MODE ? '' : ' / فيديو')}
+            <input type="file" hidden multiple disabled={busy}
+              accept={FREE_MODE ? 'image/*' : 'image/*,video/*'} onChange={onFiles} />
+          </label>
+        )}
+      </div>
+
+      {editable && (
+        <div className="row gap sticky-actions">
+          <button className="btn navy" disabled={busy} onClick={saveDraft}>حفظ كمسودة</button>
+          <button className="btn gold" disabled={busy} onClick={askSubmit}>إرسال نهائي</button>
+        </div>
+      )}
+      {adminView && report?.status === 'submitted' && <button className="btn danger" onClick={returnToDraft}>إعادة إلى مسودة</button>}
+
+      {confirm && (
+        <Modal title="تأكيد الإرسال النهائي" onClose={() => setConfirm(false)} actions={<>
+          <button className="btn ghost" onClick={() => setConfirm(false)}>رجوع للتعديل</button>
+          <button className="btn gold" onClick={finalSubmit}>نعم، أرسل نهائيًا</button></>}>
+          <p>بعد الإرسال لن تتمكن من تعديل التقرير. هل أنت متأكد؟</p>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+
+const STATUS = { submitted: 'تم الإرسال', draft: 'مسودة', missing: 'لم يُسلَّم' };
+
+function AdminDashboard() {
+  const [sp, setSp] = useSearchParams();
+  const [periods, setPeriods] = useState(null);
+  const [leaders, setLeaders] = useState([]);
+  const [reports, setReports] = useState([]);
+  const [filter, setFilter] = useState('all');
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const loadBase = async () => {
+    try {
+      const [p, u] = await Promise.all([getDocs(collection(db, 'periods')), getDocs(collection(db, 'users'))]);
+      setPeriods(p.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.id.localeCompare(a.id)));
+      setLeaders(u.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => x.role === 'leader'));
+    } catch (e) { setMsg({ type: 'err', text: authError(e) }); setPeriods([]); }
+  };
+  useEffect(() => { loadBase(); }, []);
+
+  const selectedId = sp.get('period') || periods?.[0]?.id;
+  const period = periods?.find((p) => p.id === selectedId);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    getDocs(query(collection(db, 'reports'), where('periodId', '==', selectedId)))
+      .then((s) => setReports(s.docs.map((d) => ({ id: d.id, ...d.data() }))))
+      .catch((e) => setMsg({ type: 'err', text: authError(e) }));
+  }, [selectedId]);
+
+  const rows = useMemo(() => {
+    const byUid = Object.fromEntries(reports.map((r) => [r.uid, r]));
+    const list = leaders.filter((l) => l.active || byUid[l.id]).map((l) => {
+      const r = byUid[l.id];
+      return { leader: l, report: r, status: r ? (r.status === 'submitted' ? 'submitted' : 'draft') : 'missing' };
+    });
+    return list.sort((a, b) => a.leader.name.localeCompare(b.leader.name, 'ar'));
+  }, [leaders, reports]);
+
+  const stats = useMemo(() => ({
+    leaders: rows.length,
+    submitted: rows.filter((r) => r.status === 'submitted').length,
+    draft: rows.filter((r) => r.status === 'draft').length,
+    missing: rows.filter((r) => r.status === 'missing').length,
+    churches: rows.filter((r) => r.status === 'submitted').reduce((s, r) => s + (r.report.churchesVisited || 0), 0),
+    media: rows.reduce((s, r) => s + (r.report?.mediaCount || 0), 0),
+  }), [rows]);
+
+  const doClose = async () => {
+    const left = stats.leaders - stats.submitted;
+    if (!window.confirm(`سيتم إغلاق التقديم لفترة ${periodLabel(period)} الآن.${left ? `\nلم يسلّم ${left} قائد تقريره بعد.` : ''}\nمتابعة؟`)) return;
+    setBusy(true);
+    try { await closePeriod(period.id); await loadBase(); setMsg({ type: 'ok', text: 'تم إغلاق التقديم.' }); }
+    catch (e) { setMsg({ type: 'err', text: authError(e) }); }
+    setBusy(false);
+  };
+
+  const exportCsv = () => {
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [['القائد', 'البريد', 'الحالة', 'الكنائس', 'المرفقات', 'تاريخ الإرسال'].map(esc).join(',')];
+    rows.forEach((r) => lines.push([r.leader.name, r.leader.email, STATUS[r.status], r.report?.churchesVisited ?? '', r.report?.mediaCount ?? '', r.report?.submittedAt ? fmtDate(r.report.submittedAt) : ''].map(esc).join(',')));
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `fp-report-${selectedId}.csv`; a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  if (!periods) return <Spinner />;
+  if (periods.length === 0) return (
+    <div className="card center"><h3>ابدأ بإنشاء فترة تقارير</h3>
+      <p className="muted">أنشئ فترة شهرية وأضف الأسئلة ثم أضف القادة.</p>
+      <Link className="btn gold" to="/admin/periods">إنشاء فترة</Link></div>
+  );
+
+  const st = period ? periodState(period) : null;
+  const shown = rows.filter((r) => filter === 'all' || r.status === filter);
+  return (
+    <>
+      <div className="row between wrap gap">
+        <h2>لوحة التحكم</h2>
+        <select value={selectedId} onChange={(e) => setSp({ period: e.target.value })} aria-label="الفترة">
+          {periods.map((p) => <option key={p.id} value={p.id}>{periodLabel(p)}</option>)}
+        </select>
+      </div>
+      <Alert type={msg?.type}>{msg?.text}</Alert>
+
+      {period && (
+        <div className="card row between wrap gap">
+          <div>الفترة: <Badge kind={st.key}>{st.label}</Badge>
+            <span className="muted"> · تُفتح {fmtDate(period.opensAt)} · تُغلق {fmtDate(period.closesAt)}</span></div>
+          <div className="row gap">
+            {st.key === 'open' && <button className="btn danger" disabled={busy} onClick={doClose}>إغلاق التقديم الآن</button>}
+            <Link className="btn ghost" to="/admin/periods">إدارة الفترات</Link>
+          </div>
+        </div>
+      )}
+
+      <div className="stats">
+        <div className="stat"><b>{stats.leaders}</b><span>قادة</span></div>
+        <div className="stat ok"><b>{stats.submitted}</b><span>تم الإرسال</span></div>
+        <div className="stat"><b>{stats.draft}</b><span>مسودات</span></div>
+        <div className="stat bad"><b>{stats.missing}</b><span>لم يُسلَّم</span></div>
+        <div className="stat gold"><b>{stats.churches}</b><span>كنائس مُزارة (المرسلة)</span></div>
+        <div className="stat"><b>{stats.media}</b><span>مرفقات</span></div>
+      </div>
+
+      <div className="row between wrap gap">
+        <div className="chips">
+          {['all', 'submitted', 'draft', 'missing'].map((k) => (
+            <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{k === 'all' ? 'الكل' : STATUS[k]}</button>
+          ))}
+        </div>
+        <button className="btn ghost sm" onClick={exportCsv}>تصدير CSV</button>
+      </div>
+
+      <div className="table-wrap card">
+        <table>
+          <thead><tr><th>القائد</th><th>الحالة</th><th>الكنائس</th><th>المرفقات</th><th>تاريخ الإرسال</th><th></th></tr></thead>
+          <tbody>
+            {shown.map(({ leader, report, status }) => (
+              <tr key={leader.id}>
+                <td><b>{leader.name}</b><br /><small className="muted" dir="ltr">{leader.email}</small></td>
+                <td><Badge kind={status}>{STATUS[status]}</Badge></td>
+                <td>{report?.churchesVisited ?? '—'}</td>
+                <td>{report?.mediaCount ?? '—'}</td>
+                <td>{report?.submittedAt ? fmtDate(report.submittedAt) : '—'}</td>
+                <td>{report && <Link className="btn navy sm" to={`/admin/report/${selectedId}/${leader.id}`}>عرض</Link>}</td>
+              </tr>
+            ))}
+            {shown.length === 0 && <tr><td colSpan="6" className="muted center">لا توجد نتائج.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+
+function AdminLeaders() {
+  const { profile } = useAuth();
+  const [users, setUsers] = useState(null);
+  const [form, setForm] = useState({ name: '', email: '', role: 'leader', password: '' });
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const [created, setCreated] = useState(null);
+
+  const load = async () => {
+    const s = await getDocs(collection(db, 'users'));
+    setUsers(s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.name.localeCompare(b.name, 'ar')));
+  };
+  useEffect(() => { load().catch((e) => { setMsg({ type: 'err', text: authError(e) }); setUsers([]); }); }, []);
+
+  const create = async (e) => {
+    e.preventDefault(); setBusy(true); setMsg(null); setCreated(null);
+    const email = form.email.trim().toLowerCase();
+    const password = form.password || randomPassword();
+    const sec = getSecondaryAuth();
+    try {
+      // 1) create the login on a secondary Auth instance (admin stays signed in)
+      const cred = await createUserWithEmailAndPassword(sec, email, password);
+      // 2) create the role profile as the admin (rules allow only admins to do this)
+      try {
+        await setDoc(doc(db, 'users', cred.user.uid), {
+          name: form.name.trim(), email, role: form.role, active: true, createdAt: serverTimestamp(),
+        });
+      } catch (err) {
+        setMsg({ type: 'err', text: 'تم إنشاء تسجيل الدخول لكن فشل إنشاء الملف الشخصي: ' + authError(err) });
+        await signOut(sec); return;
+      }
+      // 3) invite: password-reset email so the leader sets their own password
+      let mailed = true;
+      try { await sendPasswordResetEmail(sec, email); } catch { mailed = false; }
+      await signOut(sec);
+      setCreated({ email, password, mailed });
+      setForm({ name: '', email: '', role: 'leader', password: '' });
+      await load();
+    } catch (err) { setMsg({ type: 'err', text: authError(err) }); }
+    setBusy(false);
+  };
+
+  const toggle = async (u) => {
+    try { await updateDoc(doc(db, 'users', u.id), { active: !u.active }); await load(); }
+    catch (e) { setMsg({ type: 'err', text: authError(e) }); }
+  };
+  const reinvite = async (u) => {
+    try { await sendPasswordResetEmail(getSecondaryAuth(), u.email); setMsg({ type: 'ok', text: `أُرسل رابط تعيين كلمة المرور إلى ${u.email}` }); }
+    catch (e) { setMsg({ type: 'err', text: authError(e) }); }
+  };
+
+  if (!users) return <Spinner />;
+  return (
+    <>
+      <h2>القادة والحسابات</h2>
+      <form className="card" onSubmit={create}>
+        <h3>إضافة حساب جديد</h3>
+        <div className="form-grid">
+          <label>الاسم<input required maxLength="100" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <label>البريد الإلكتروني<input required type="email" dir="ltr" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+          <label>الدور<select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}><option value="leader">قائد</option><option value="admin">مسؤول</option></select></label>
+          <label>كلمة مرور مؤقتة (اختياري)<input dir="ltr" minLength="6" placeholder="تُولَّد تلقائيًا" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
+        </div>
+        <Alert type={msg?.type}>{msg?.text}</Alert>
+        {created && (
+          <Alert type={created.mailed ? 'ok' : 'warn'}>
+            تم إنشاء الحساب. {created.mailed ? 'أُرسل رابط تعيين كلمة المرور إلى البريد.' : 'تعذر إرسال البريد.'}
+            <br />كلمة المرور المؤقتة (تُعرض مرة واحدة): <code dir="ltr">{created.password}</code>
+          </Alert>
+        )}
+        <button className="btn gold" disabled={busy}>{busy ? 'جارٍ الإنشاء…' : 'إنشاء الحساب وإرسال الدعوة'}</button>
+      </form>
+
+      <div className="table-wrap card">
+        <table>
+          <thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الحالة</th><th></th></tr></thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id}>
+                <td><b>{u.name}</b></td><td dir="ltr">{u.email}</td>
+                <td>{u.role === 'admin' ? 'مسؤول' : 'قائد'}</td>
+                <td><Badge kind={u.active ? 'open' : 'closed'}>{u.active ? 'نشط' : 'موقوف'}</Badge></td>
+                <td className="row gap">
+                  <button className="btn ghost sm" onClick={() => reinvite(u)}>إرسال رابط كلمة المرور</button>
+                  {u.id !== profile.id && <button className="btn danger sm" onClick={() => toggle(u)}>{u.active ? 'إيقاف' : 'تفعيل'}</button>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+
+const defaults = (y, m) => ({ opens: toInputValue(new Date(y, m - 1, 1, 0, 0)), closes: toInputValue(new Date(y, m, 0, 23, 59)) });
+
+function PeriodRow({ p, onChange, setMsg }) {
+  const [opens, setOpens] = useState(toInputValue(toDate(p.opensAt)));
+  const [closes, setCloses] = useState(toInputValue(toDate(p.closesAt)));
+  const st = periodState(p);
+  const valid = () => {
+    if (new Date(closes) <= new Date(opens)) { setMsg({ type: 'err', text: 'تاريخ الإغلاق يجب أن يكون بعد تاريخ الفتح.' }); return false; }
+    return true;
+  };
+  const run = async (fn, ok) => {
+    try { await fn(); setMsg({ type: 'ok', text: ok }); await onChange(); } catch (e) { setMsg({ type: 'err', text: authError(e) }); }
+  };
+  return (
+    <div className="card">
+      <div className="row between wrap"><h3>{periodLabel(p)}</h3><Badge kind={st.key}>{st.label}</Badge></div>
+      <div className="form-grid">
+        <label>يفتح في<input type="datetime-local" value={opens} onChange={(e) => setOpens(e.target.value)} /></label>
+        <label>يُغلق في<input type="datetime-local" value={closes} onChange={(e) => setCloses(e.target.value)} /></label>
+      </div>
+      <div className="row gap wrap">
+        <button className="btn navy sm" onClick={() => valid() && run(() => updateDoc(doc(db, 'periods', p.id), { opensAt: new Date(opens), closesAt: new Date(closes) }), 'تم حفظ المواعيد.')}>حفظ المواعيد</button>
+        {p.status === 'open' && st.key !== 'expired' && (
+          <button className="btn danger sm" onClick={() => window.confirm('إغلاق التقديم الآن حتى لو كانت هناك تقارير ناقصة؟') && run(() => closePeriod(p.id), 'تم إغلاق التقديم.')}>إغلاق الآن</button>)}
+        {(p.status === 'closed' || st.key === 'expired') && (
+          <button className="btn gold sm" onClick={() => {
+            if (!valid()) return;
+            if (new Date(closes) <= new Date()) return setMsg({ type: 'err', text: 'لإعادة الفتح اختر تاريخ إغلاق في المستقبل.' });
+            run(() => reopenPeriod(p.id, new Date(opens <= toInputValue(new Date()) ? opens : toInputValue(new Date())), new Date(closes)), 'تمت إعادة فتح التقديم.');
+          }}>إعادة الفتح</button>)}
+      </div>
+      {(p.status === 'closed' || st.key === 'expired') && <small className="muted">لإعادة الفتح: عدّل «يُغلق في» إلى تاريخ مستقبلي ثم اضغط إعادة الفتح.</small>}
+      {p.closedAt && p.status === 'closed' && <small className="muted"> أُغلقت يدويًا {fmtDate(p.closedAt)}</small>}
+    </div>
+  );
+}
+
+function AdminPeriods() {
+  const now = new Date();
+  const [periods, setPeriods] = useState(null);
+  const [y, setY] = useState(now.getFullYear());
+  const [m, setM] = useState(now.getMonth() + 1);
+  const [d, setD] = useState(defaults(now.getFullYear(), now.getMonth() + 1));
+  const [msg, setMsg] = useState(null);
+
+  const load = async () => {
+    const s = await getDocs(collection(db, 'periods'));
+    setPeriods(s.docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => b.id.localeCompare(a.id)));
+  };
+  useEffect(() => { load().catch((e) => { setMsg({ type: 'err', text: authError(e) }); setPeriods([]); }); }, []);
+  useEffect(() => setD(defaults(y, m)), [y, m]);
+
+  const create = async (e) => {
+    e.preventDefault(); setMsg(null);
+    const id = makePeriodId(y, m);
+    if (new Date(d.closes) <= new Date(d.opens)) return setMsg({ type: 'err', text: 'تاريخ الإغلاق يجب أن يكون بعد تاريخ الفتح.' });
+    try {
+      if ((await getDoc(doc(db, 'periods', id))).exists()) return setMsg({ type: 'err', text: 'هذه الفترة موجودة بالفعل.' });
+      await setDoc(doc(db, 'periods', id), { year: y, month: m, status: 'open', opensAt: new Date(d.opens), closesAt: new Date(d.closes), createdAt: serverTimestamp() });
+      setMsg({ type: 'ok', text: 'تم إنشاء الفترة وفتح التقديم.' }); await load();
+    } catch (err) { setMsg({ type: 'err', text: authError(err) }); }
+  };
+
+  if (!periods) return <Spinner />;
+  return (
+    <>
+      <h2>فترات التقديم الشهرية</h2>
+      <form className="card" onSubmit={create}>
+        <h3>فتح شهر جديد</h3>
+        <div className="form-grid">
+          <label>الشهر<select value={m} onChange={(e) => setM(+e.target.value)}>{MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select></label>
+          <label>السنة<input type="number" min="2024" max="2100" value={y} onChange={(e) => setY(+e.target.value)} /></label>
+          <label>يفتح في<input type="datetime-local" value={d.opens} onChange={(e) => setD({ ...d, opens: e.target.value })} /></label>
+          <label>يُغلق في<input type="datetime-local" value={d.closes} onChange={(e) => setD({ ...d, closes: e.target.value })} /></label>
+        </div>
+        <Alert type={msg?.type}>{msg?.text}</Alert>
+        <button className="btn gold">إنشاء الفترة</button>
+      </form>
+      {periods.map((p) => <PeriodRow key={p.id} p={p} onChange={load} setMsg={setMsg} />)}
+    </>
+  );
+}
+
+
+const DEFAULTS = [
+  ['ما أبرز الأنشطة والخدمات التي قمت بها هذا الشهر؟', 'textarea', true],
+  ['ما أبرز التحديات التي واجهتها؟', 'textarea', false],
+  ['ما احتياجاتك للصلاة أو الدعم؟', 'textarea', false],
+  ['ما خطتك للشهر القادم؟', 'textarea', true],
+];
+
+function AdminQuestions() {
+  const [qs, setQs] = useState(null);
+  const [form, setForm] = useState({ text: '', type: 'textarea', required: false });
+  const [msg, setMsg] = useState(null);
+
+  const load = async () => {
+    const s = await getDocs(collection(db, 'questions'));
+    setQs(s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order));
+  };
+  useEffect(() => { load().catch((e) => { setMsg({ type: 'err', text: authError(e) }); setQs([]); }); }, []);
+  const run = async (fn) => { try { await fn(); await load(); } catch (e) { setMsg({ type: 'err', text: authError(e) }); } };
+
+  const add = (e) => {
+    e.preventDefault();
+    const order = qs.length ? Math.max(...qs.map((q) => q.order)) + 1 : 1;
+    run(async () => { await addDoc(collection(db, 'questions'), { ...form, text: form.text.trim(), active: true, order }); setForm({ text: '', type: 'textarea', required: false }); });
+  };
+  const seed = () => run(async () => { for (let i = 0; i < DEFAULTS.length; i++) await addDoc(collection(db, 'questions'), { text: DEFAULTS[i][0], type: DEFAULTS[i][1], required: DEFAULTS[i][2], active: true, order: i + 1 }); });
+  const move = (i, dir) => {
+    const a = qs[i], b = qs[i + dir]; if (!b) return;
+    run(async () => { const w = writeBatch(db); w.update(doc(db, 'questions', a.id), { order: b.order }); w.update(doc(db, 'questions', b.id), { order: a.order }); await w.commit(); });
+  };
+  const edit = (q) => { const t = window.prompt('نص السؤال', q.text); if (t && t.trim()) run(() => updateDoc(doc(db, 'questions', q.id), { text: t.trim() })); };
+
+  if (!qs) return <Spinner />;
+  return (
+    <>
+      <h2>أسئلة التقرير</h2>
+      <p className="muted">عدد الكنائس المُزارة حقل ثابت في كل تقرير. الأسئلة أدناه قابلة للتخصيص. التقارير المحفوظة تحتفظ بنص السؤال وقت كتابتها.</p>
+      <Alert type={msg?.type}>{msg?.text}</Alert>
+      <form className="card" onSubmit={add}>
+        <label>سؤال جديد<input required maxLength="300" value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} /></label>
+        <div className="row gap wrap">
+          <label>نوع الإجابة<select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}><option value="textarea">نص طويل</option><option value="text">سطر واحد</option></select></label>
+          <label className="check"><input type="checkbox" checked={form.required} onChange={(e) => setForm({ ...form, required: e.target.checked })} /> إجباري</label>
+        </div>
+        <button className="btn gold">إضافة السؤال</button>
+        {qs.length === 0 && <button type="button" className="btn ghost" onClick={seed}>إضافة أسئلة افتراضية</button>}
+      </form>
+      {qs.map((q, i) => (
+        <div className="card row between wrap gap" key={q.id}>
+          <div><b>{q.text}</b><br />
+            <Badge kind={q.active ? 'open' : 'closed'}>{q.active ? 'ظاهر' : 'مخفي'}</Badge>{' '}
+            <small className="muted">{q.type === 'text' ? 'سطر واحد' : 'نص طويل'}{q.required ? ' · إجباري' : ''}</small></div>
+          <div className="row gap wrap">
+            <button className="btn ghost sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label="للأعلى">▲</button>
+            <button className="btn ghost sm" disabled={i === qs.length - 1} onClick={() => move(i, 1)} aria-label="للأسفل">▼</button>
+            <button className="btn ghost sm" onClick={() => edit(q)}>تعديل</button>
+            <button className="btn ghost sm" onClick={() => run(() => updateDoc(doc(db, 'questions', q.id), { required: !q.required }))}>{q.required ? 'جعله اختياريًا' : 'جعله إجباريًا'}</button>
+            <button className="btn ghost sm" onClick={() => run(() => updateDoc(doc(db, 'questions', q.id), { active: !q.active }))}>{q.active ? 'إخفاء' : 'إظهار'}</button>
+            <button className="btn danger sm" onClick={() => window.confirm('حذف السؤال؟') && run(() => deleteDoc(doc(db, 'questions', q.id)))}>حذف</button>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+
+function Archive() {
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    (async () => {
+      try {
+        const [p, r] = await Promise.all([getDocs(collection(db, 'periods')), getDocs(collection(db, 'reports'))]);
+        const reps = r.docs.map((d) => d.data());
+        setData(p.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.id.localeCompare(a.id)).map((per) => {
+          const list = reps.filter((x) => x.periodId === per.id);
+          const sub = list.filter((x) => x.status === 'submitted');
+          return { per, submitted: sub.length, drafts: list.length - sub.length,
+            churches: sub.reduce((s, x) => s + (x.churchesVisited || 0), 0), media: list.reduce((s, x) => s + (x.mediaCount || 0), 0) };
+        }));
+      } catch (e) { setErr(authError(e)); setData([]); }
+    })();
+  }, []);
+  if (!data) return <Spinner />;
+  return (
+    <>
+      <h2>الأرشيف الشهري</h2>
+      <Alert type="err">{err}</Alert>
+      <div className="table-wrap card">
+        <table>
+          <thead><tr><th>الشهر</th><th>الحالة</th><th>مُرسَلة</th><th>مسودات</th><th>كنائس</th><th>مرفقات</th><th></th></tr></thead>
+          <tbody>
+            {data.map(({ per, submitted, drafts, churches, media }) => {
+              const st = periodState(per);
+              return (
+                <tr key={per.id}>
+                  <td><b>{periodLabel(per)}</b></td><td><Badge kind={st.key}>{st.label}</Badge></td>
+                  <td>{submitted}</td><td>{drafts}</td><td>{churches}</td><td>{media}</td>
+                  <td><Link className="btn navy sm" to={`/admin?period=${per.id}`}>التفاصيل</Link></td>
+                </tr>
+              );
+            })}
+            {data.length === 0 && <tr><td colSpan="7" className="muted center">لا توجد فترات.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+
+function Guard({ role, children }) {
+  const { user, profile, blocked, loading, logout } = useAuth();
+  if (loading) return <Spinner />;
+  if (!user) return <Navigate to="/login" />;
+  if (blocked) {
+    return (
+      <div className="login-wrap"><div className="card center">
+        <Logo size={72} />
+        <h2>لا يمكن الدخول</h2>
+        <p>{blocked === 'inactive' ? 'تم إيقاف حسابك. تواصل مع المسؤول.' : 'حسابك غير مُفعّل في النظام. يجب أن يقوم المسؤول بإنشاء حسابك.'}</p>
+        <button className="btn navy" onClick={logout}>تسجيل الخروج</button>
+      </div></div>
+    );
+  }
+  if (!profile) return <Spinner />;
+  if (profile.role !== role) return <Navigate to={profile.role === 'admin' ? '/admin' : '/'} />;
+  return <Layout>{children}</Layout>;
+}
+
+function LeaderReport({ periodId }) {
+  const { profile } = useAuth();
+  return <ReportForm key={periodId} periodId={periodId} uid={profile.id} />;
+}
+
+function App() {
+  const { path } = useRoute();
+  let m;
+  if (path === '/login') return <Login />;
+  if (path === '/') return <Guard role="leader"><LeaderHome /></Guard>;
+  if ((m = matchRoute('/report/:periodId', path))) return <Guard role="leader"><LeaderReport periodId={m.periodId} /></Guard>;
+  if (path === '/admin') return <Guard role="admin"><AdminDashboard /></Guard>;
+  if (path === '/admin/leaders') return <Guard role="admin"><AdminLeaders /></Guard>;
+  if (path === '/admin/periods') return <Guard role="admin"><AdminPeriods /></Guard>;
+  if (path === '/admin/questions') return <Guard role="admin"><AdminQuestions /></Guard>;
+  if (path === '/admin/archive') return <Guard role="admin"><Archive /></Guard>;
+  if ((m = matchRoute('/admin/report/:periodId/:uid', path)))
+    return <Guard role="admin"><ReportForm key={m.periodId + m.uid} periodId={m.periodId} uid={m.uid} adminView /></Guard>;
+  return <Navigate to="/" />;
+}
+
+function NotConfigured() {
+  return (
+    <div className="login-wrap"><div className="card">
+      <h2>الإعدادات ناقصة</h2>
+      <p>افتح ملف <code>index.html</code> وابحث عن <code>firebaseConfig</code> في أول الملف، ثم الصق فيه إعدادات مشروع Firebase الخاص بك.</p>
+    </div></div>
+  );
+}
+
+createRoot(document.getElementById('root')).render(
+  CONFIGURED ? <AuthProvider><App /></AuthProvider> : <NotConfigured />
+);
+
+</script>
+</body>
+</html>
