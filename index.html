@@ -102,6 +102,8 @@ tr:last-child td { border-bottom: 0; }
 /* media */
 .grid-table input, .grid-table select { margin: 0; min-width: 120px; padding: .4rem .5rem; }
 .grid-table td { padding: .35rem .45rem; }
+.grid-table th { text-align: center; }
+.grid-table th.group-th { background: #e3e8f2; border-bottom: 2px solid var(--gold); }
 .media-grid { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .media { margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fafbfd; }
 .media img, .media video, .media-ph { width: 100%; height: 130px; object-fit: cover; display: flex; align-items: center; justify-content: center; background: #e9edf5; }
@@ -545,18 +547,21 @@ function ReportForm({ periodId, uid, adminView = false }) {
   const [confirm, setConfirm] = useState(false);
   const [columns, setColumns] = useState([]);
   const [tRows, setTRows] = useState([]);
+  const [tableTitle, setTableTitle] = useState('');
 
   const load = async () => {
     try {
-      const [pS, qS, cS, rS, uS] = await Promise.all([
+      const [pS, qS, cS, tS, rS, uS] = await Promise.all([
         getDoc(doc(db, 'periods', periodId)),
         getDocs(collection(db, 'questions')),
         getDocs(collection(db, 'tableColumns')),
+        getDoc(doc(db, 'settings', 'table')),
         getDoc(doc(db, 'reports', rid)),
         adminView ? getDoc(doc(db, 'users', uid)) : Promise.resolve(null),
       ]);
       setPeriod(pS.exists() ? { id: pS.id, ...pS.data() } : null);
       setQuestions(qS.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order));
+      setTableTitle(tS.exists() ? (tS.data().title || '') : '');
       setColumns(cS.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order));
       setLeader(adminView ? (uS.exists() ? uS.data() : null) : profile);
       if (rS.exists()) {
@@ -615,7 +620,7 @@ function ReportForm({ periodId, uid, adminView = false }) {
       .filter((r) => Object.keys(r).length > 0).slice(0, 300);
     const data = {
       tableRows: cleanRows,
-      tableSnapshot: tcols.slice(0, 30).map((c) => ({ id: c.id, label: c.label, type: c.type, options: c.options || '' })),
+      tableSnapshot: tcols.slice(0, 30).map((c) => ({ id: c.id, label: c.label, type: c.type, options: c.options || '', group: c.group || '' })),
       uid, leaderName: profile.name, periodId,
       churchesVisited: Math.max(0, Math.min(1000, parseInt(churches, 10) || 0)),
       answers: cleaned, questionSnapshot: snapshot, status,
@@ -746,10 +751,10 @@ function ReportForm({ periodId, uid, adminView = false }) {
 
       {tcols.length > 0 && (
         <div className="card">
-          <h3>الجدول ({tRows.length} صف)</h3>
+          <h3>{tableTitle || 'الجدول'} ({tRows.length} صف)</h3>
           <div className="table-wrap">
             <table className="grid-table">
-              <thead><tr><th>#</th>{tcols.map((c) => <th key={c.id}>{c.label}{c.required && <span className="req"> *</span>}</th>)}{editable && <th></th>}</tr></thead>
+              <GroupedHead cols={tcols} numbered actions={editable} />
               <tbody>
                 {tRows.map((r, i) => (
                   <tr key={i}>
@@ -866,7 +871,7 @@ function AdminDashboard() {
     const cols = []; const seen = new Set();
     reports.forEach((r) => (r.tableSnapshot || []).forEach((c) => { if (!seen.has(c.id)) { seen.add(c.id); cols.push(c); } }));
     if (cols.length === 0) return setMsg({ type: 'err', text: 'لا توجد بيانات جدول لهذه الفترة.' });
-    const lines = [['القائد', 'البريد', 'الحالة', ...cols.map((c) => c.label)].map(esc).join(',')];
+    const lines = [['القائد', 'البريد', 'الحالة', ...cols.map((c) => (c.group ? `${c.group} - ${c.label}` : c.label))].map(esc).join(',')];
     rows.forEach((x) => (x.report?.tableRows || []).forEach((tr) =>
       lines.push([x.leader.name, x.leader.email, STATUS[x.status], ...cols.map((c) => tr[c.id] ?? '')].map(esc).join(','))));
     const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
@@ -1272,19 +1277,55 @@ function LeaderReport({ periodId }) {
 
 
 const COL_TYPES = { text: 'نص', number: 'رقم', date: 'تاريخ', select: 'قائمة اختيارات' };
+
+// Header with optional parent titles: consecutive columns that share a "group" are merged under one title.
+function GroupedHead({ cols, numbered = false, actions = false }) {
+  const label = (c) => <>{c.label}{c.required && <span className="req"> *</span>}</>;
+  if (!cols.some((c) => c.group)) {
+    return (
+      <thead><tr>
+        {numbered && <th>#</th>}
+        {cols.map((c) => <th key={c.id}>{label(c)}</th>)}
+        {actions && <th></th>}
+      </tr></thead>
+    );
+  }
+  const top = [];
+  cols.forEach((c) => {
+    const last = top[top.length - 1];
+    if (c.group && last && last.group === c.group) last.span++;
+    else top.push({ key: c.id, group: c.group || '', span: 1, c });
+  });
+  return (
+    <thead>
+      <tr>
+        {numbered && <th rowSpan="2">#</th>}
+        {top.map((t) => t.group
+          ? <th key={t.key} colSpan={t.span} className="group-th">{t.group}</th>
+          : <th key={t.key} rowSpan="2">{label(t.c)}</th>)}
+        {actions && <th rowSpan="2"></th>}
+      </tr>
+      <tr>{cols.filter((c) => c.group).map((c) => <th key={c.id}>{label(c)}</th>)}</tr>
+    </thead>
+  );
+}
+
 function AdminTable() {
   const [cols, setCols] = useState(null);
-  const [form, setForm] = useState({ label: '', type: 'text', options: '', required: false });
+  const [title, setTitle] = useState('');
+  const [form, setForm] = useState({ label: '', group: '', type: 'text', options: '', required: false });
   const [msg, setMsg] = useState(null);
 
   const load = async () => {
-    const s = await getDocs(collection(db, 'tableColumns'));
+    const [s, t] = await Promise.all([getDocs(collection(db, 'tableColumns')), getDoc(doc(db, 'settings', 'table'))]);
     setCols(s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order));
+    setTitle(t.exists() ? (t.data().title || '') : '');
   };
   useEffect(() => { load().catch((e) => { setMsg({ type: 'err', text: authError(e) }); setCols([]); }); }, []);
-  const run = async (fn) => { try { await fn(); await load(); } catch (e) { setMsg({ type: 'err', text: authError(e) }); } };
+  const run = async (fn, ok) => { try { await fn(); if (ok) setMsg({ type: 'ok', text: ok }); await load(); } catch (e) { setMsg({ type: 'err', text: authError(e) }); } };
   const cleanOpts = (t) => t.split(/[,،]/).map((x) => x.trim()).filter(Boolean).join(',');
 
+  const saveTitle = (e) => { e.preventDefault(); run(() => setDoc(doc(db, 'settings', 'table'), { title: title.trim().slice(0, 150) }), 'تم حفظ عنوان الجدول.'); };
   const add = (e) => {
     e.preventDefault(); setMsg(null);
     if (cols.length >= 30) return setMsg({ type: 'err', text: 'الحد الأقصى 30 عمودًا.' });
@@ -1292,8 +1333,8 @@ function AdminTable() {
     if (form.type === 'select' && !options) return setMsg({ type: 'err', text: 'اكتب خيارات القائمة مفصولة بفاصلة.' });
     const order = cols.length ? Math.max(...cols.map((c) => c.order)) + 1 : 1;
     run(async () => {
-      await addDoc(collection(db, 'tableColumns'), { label: form.label.trim(), type: form.type, options, required: form.required, active: true, order });
-      setForm({ label: '', type: 'text', options: '', required: false });
+      await addDoc(collection(db, 'tableColumns'), { label: form.label.trim(), group: form.group.trim().slice(0, 100), type: form.type, options, required: form.required, active: true, order });
+      setForm({ label: '', group: form.group, type: 'text', options: '', required: false });
     });
   };
   const move = (i, dir) => {
@@ -1301,33 +1342,45 @@ function AdminTable() {
     run(async () => { const w = writeBatch(db); w.update(doc(db, 'tableColumns', a.id), { order: b.order }); w.update(doc(db, 'tableColumns', b.id), { order: a.order }); await w.commit(); });
   };
   const rename = (c) => { const t = window.prompt('اسم العمود', c.label); if (t && t.trim()) run(() => updateDoc(doc(db, 'tableColumns', c.id), { label: t.trim().slice(0, 100) })); };
+  const regroup = (c) => { const t = window.prompt('العنوان الرئيسي (اتركيه فارغًا لإزالته)', c.group || ''); if (t !== null) run(() => updateDoc(doc(db, 'tableColumns', c.id), { group: t.trim().slice(0, 100) })); };
   const editOpts = (c) => { const t = window.prompt('الخيارات مفصولة بفاصلة', c.options); const o = t == null ? '' : cleanOpts(t); if (o) run(() => updateDoc(doc(db, 'tableColumns', c.id), { options: o })); };
 
   if (!cols) return <Spinner />;
   const preview = cols.filter((c) => c.active);
+  const groups = [...new Set(cols.map((c) => c.group).filter(Boolean))];
   return (
     <>
       <h2>تصميم الجدول</h2>
-      <p className="muted">صمّمي أعمدة الجدول هنا، والقادة يضيفون صفوفهم داخل تقريرهم الشهري. تقدرين تصدّرين كل الصفوف من لوحة التحكم إلى Excel. الحد الأقصى 30 عمودًا و300 صف لكل تقرير.</p>
+      <p className="muted">صمّمي الجدول هنا: عنوان للجدول، وأعمدة، وعناوين رئيسية تجمع عدة أعمدة فرعية تحتها. القادة يضيفون صفوفهم داخل تقريرهم الشهري، وتصدّرين كل الصفوف من لوحة التحكم إلى Excel. الحد الأقصى 30 عمودًا و300 صف لكل تقرير.</p>
       <Alert type={msg?.type}>{msg?.text}</Alert>
+
+      <form className="card" onSubmit={saveTitle}>
+        <label>عنوان الجدول (يظهر فوقه)<input maxLength="150" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="مثال: زيارات الكنائس" /></label>
+        <button className="btn navy">حفظ العنوان</button>
+      </form>
 
       <form className="card" onSubmit={add}>
         <h3>إضافة عمود</h3>
         <div className="form-grid">
           <label>اسم العمود<input required maxLength="100" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></label>
+          <label>العنوان الرئيسي فوقه (اختياري)
+            <input list="groups" maxLength="100" value={form.group} placeholder="مثال: الحضور" onChange={(e) => setForm({ ...form, group: e.target.value })} />
+            <datalist id="groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
+          </label>
           <label>النوع<select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
             {Object.entries(COL_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           {form.type === 'select' && <label>الخيارات (افصلي بينها بفاصلة)<input value={form.options} placeholder="مثال: حاضر, غائب, معتذر" onChange={(e) => setForm({ ...form, options: e.target.value })} /></label>}
         </div>
         <label className="check"><input type="checkbox" checked={form.required} onChange={(e) => setForm({ ...form, required: e.target.checked })} /> إجباري</label>
+        <small className="muted">الأعمدة التي لها نفس العنوان الرئيسي وتأتي ورا بعض تتجمّع تحته. رتّبيها بالأسهم ▲▼.</small><br />
         <button className="btn gold">إضافة العمود</button>
       </form>
 
       {preview.length > 0 && (
         <div className="card">
-          <h3>معاينة الجدول كما يراه القائد</h3>
+          <h3>معاينة: {title || 'الجدول'}</h3>
           <div className="table-wrap"><table className="grid-table">
-            <thead><tr><th>#</th>{preview.map((c) => <th key={c.id}>{c.label}{c.required && <span className="req"> *</span>}</th>)}</tr></thead>
+            <GroupedHead cols={preview} numbered />
             <tbody><tr><td>1</td>{preview.map((c) => <td key={c.id} className="muted">{COL_TYPES[c.type]}</td>)}</tr></tbody>
           </table></div>
         </div>
@@ -1336,13 +1389,14 @@ function AdminTable() {
       {cols.length === 0 && <div className="card muted">لا توجد أعمدة بعد. لن يظهر جدول للقادة حتى تضيفي عمودًا.</div>}
       {cols.map((c, i) => (
         <div className="card row between wrap gap" key={c.id}>
-          <div><b>{c.label}</b><br />
+          <div><b>{c.label}</b>{c.group && <small className="muted"> — تحت «{c.group}»</small>}<br />
             <Badge kind={c.active ? 'open' : 'closed'}>{c.active ? 'ظاهر' : 'مخفي'}</Badge>{' '}
             <small className="muted">{COL_TYPES[c.type]}{c.required ? ' · إجباري' : ''}{c.type === 'select' ? ` · ${c.options}` : ''}</small></div>
           <div className="row gap wrap">
             <button className="btn ghost sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label="للأعلى">▲</button>
             <button className="btn ghost sm" disabled={i === cols.length - 1} onClick={() => move(i, 1)} aria-label="للأسفل">▼</button>
             <button className="btn ghost sm" onClick={() => rename(c)}>تعديل الاسم</button>
+            <button className="btn ghost sm" onClick={() => regroup(c)}>العنوان الرئيسي</button>
             {c.type === 'select' && <button className="btn ghost sm" onClick={() => editOpts(c)}>تعديل الخيارات</button>}
             <button className="btn ghost sm" onClick={() => run(() => updateDoc(doc(db, 'tableColumns', c.id), { required: !c.required }))}>{c.required ? 'جعله اختياريًا' : 'جعله إجباريًا'}</button>
             <button className="btn ghost sm" onClick={() => run(() => updateDoc(doc(db, 'tableColumns', c.id), { active: !c.active }))}>{c.active ? 'إخفاء' : 'إظهار'}</button>
